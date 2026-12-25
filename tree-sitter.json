@@ -27,7 +27,7 @@
     }
   ],
   "metadata": {
-    "version": "0.27.0",
+    "version": "0.28.0",
     "license": "MIT",
     "description": "Ruby grammar for tree-sitter",
     "authors": [
@@ -42,20 +42,14 @@
       {
         "name": "Amaan Qureshi",
         "email": "amaanq12@gmail.com"
+      },
+      {
+        "name": "Samuel Berthelot",
+        "email": "samuel.berthelot11@gmail.com"
       }
     ],
     "links": {
-      "repository": "https://github.com/Magikdidi24/tree-sitter-ruby"
+      "repository": "https://github.com/grammar-grove/tree-sitter-ruby"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true,
-    "java": false,
-    "zig": false
   }
 }
