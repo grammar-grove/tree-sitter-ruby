@@ -1021,7 +1021,7 @@ module.exports = grammar({
     ),
 
     setter: $ => seq(
-      field('name', choice($.identifier, alias($.self, $.identifier), alias($.super, $.identifier))),
+      field('name', choice($.identifier, $.constant, alias($.self, $.identifier), alias($.super, $.identifier))),
       token.immediate('='),
     ),
 
