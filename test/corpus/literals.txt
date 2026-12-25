@@ -2995,3 +2995,21 @@ character literals with control and multibyte characters
   (character)
   (character)
   (character))
+
+====================
+non-ascii constants
+====================
+
+ÜBER = 1
+Ⓐ
+class Мир; end
+
+---
+
+(program
+  (assignment
+    left: (constant)
+    right: (integer))
+  (constant)
+  (class
+    name: (constant)))
