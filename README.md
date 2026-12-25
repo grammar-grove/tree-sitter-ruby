@@ -23,8 +23,8 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 - UTF-16 parses only when the host names the encoding to tree-sitter. Other encodings named by a magic comment, such
   as Shift_JIS, must be transcoded first: tree-sitter decodes only UTF-8, UTF-16 and what the host's decoder supplies.
 - Heavily obfuscated programs, such as some entries under `sample/trick*` in the Ruby repository, leave `ERROR` nodes.
-- Some invalid code parses without an error, for example `return(1, 2)`. The grammar is not a validator, and rejecting
-  these risks rejecting valid code.
+- Some invalid code parses without an error, for example `break` outside a loop. The grammar is not a validator, and
+  rejecting such code risks rejecting valid code.
 - Tree-sitter caps the scanner state at 1024 bytes. Past about 170 literals open at once, or about 1000 bytes of
   pending heredoc words, the state is dropped and the rest of the file parses wrongly. Local variable tracking, which
   decides whether `x +1` is an addition or a call, is dropped first.
