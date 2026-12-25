@@ -65,7 +65,7 @@
 ; Function definitions
 
 (alias (identifier) @function.method)
-(setter (identifier) @function.method)
+(setter [(identifier) (constant)] @function.method)
 (method name: [(identifier) (constant)] @function.method)
 (singleton_method name: [(identifier) (constant)] @function.method)
 

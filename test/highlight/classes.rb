@@ -36,3 +36,9 @@ base = Object
 class Bike < base
   #          ^ variable
 end
+
+class Document
+  def XMLDocument=(doc)
+  #   ^ function.method
+  end
+end
