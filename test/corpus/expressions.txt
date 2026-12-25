@@ -2190,10 +2190,10 @@ end
               (identifier))
             body: (block_body
               (identifier))))
-        method: (identifier)
-        block: (do_block
-          body: (body_statement
-            (identifier)))))))
+        method: (identifier)))
+    block: (do_block
+      body: (body_statement
+        (identifier)))))
 
 ===============================================
 chained method calls with parentheses after a command with a do block
@@ -5027,3 +5027,100 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
   (heredoc_body
     (heredoc_content)
     (heredoc_end)))
+
+===============================================
+blocks on calls chained after a command with a do block
+===============================================
+
+a b do end.c {}
+a b do end::c {}
+a b do end.c(1) do end
+a b do end&.c 1 do end
+
+---
+
+(program
+  (call
+    receiver: (call
+      method: (identifier)
+      arguments: (argument_list
+        (identifier))
+      block: (do_block))
+    method: (identifier)
+    block: (block))
+  (call
+    receiver: (call
+      method: (identifier)
+      arguments: (argument_list
+        (identifier))
+      block: (do_block))
+    method: (identifier)
+    block: (block))
+  (call
+    receiver: (call
+      method: (identifier)
+      arguments: (argument_list
+        (identifier))
+      block: (do_block))
+    method: (identifier)
+    arguments: (argument_list
+      (integer))
+    block: (do_block))
+  (call
+    receiver: (call
+      method: (identifier)
+      arguments: (argument_list
+        (identifier))
+      block: (do_block))
+    method: (identifier)
+    arguments: (argument_list
+      (integer))
+    block: (do_block)))
+
+===============================================
+ampersand without a space before it is a binary operator
+===============================================
+
+a.b&0x8
+(c&~d)
+e f&g
+e &g
+h(f&g)
+h(i, &g)
+
+---
+
+(program
+  (binary
+    left: (call
+      receiver: (identifier)
+      method: (identifier))
+    right: (integer))
+  (parenthesized_statements
+    (binary
+      left: (identifier)
+      right: (unary
+        operand: (identifier))))
+  (call
+    method: (identifier)
+    arguments: (argument_list
+      (binary
+        left: (identifier)
+        right: (identifier))))
+  (call
+    method: (identifier)
+    arguments: (argument_list
+      (block_argument
+        (identifier))))
+  (call
+    method: (identifier)
+    arguments: (argument_list
+      (binary
+        left: (identifier)
+        right: (identifier))))
+  (call
+    method: (identifier)
+    arguments: (argument_list
+      (identifier)
+      (block_argument
+        (identifier)))))

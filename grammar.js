@@ -84,6 +84,10 @@ const unary = ($, operand, minuses) => {
 module.exports = grammar({
   name: 'ruby',
   inline: $ => [$._arg_rhs, $._command_rhs, $._call_operator],
+
+  conflicts: $ => [
+    [$._expression, $.command_call, $._chained_block_call],
+  ],
   externals: $ => [
     $._line_break,
     $._no_line_break,
@@ -645,6 +649,7 @@ module.exports = grammar({
       alias($.command_call_with_block, $.call),
       prec.left(alias($._chained_command_call, $.call)),
       alias($._chained_paren_call, $.call),
+      alias($._chained_block_call, $.call),
       alias($.return_command, $.return),
       alias($.yield_command, $.yield),
       alias($.break_command, $.break),
@@ -772,12 +777,25 @@ module.exports = grammar({
         alias($.command_call_with_block, $.call),
         alias($._chained_command_call, $.call),
         alias($._chained_paren_call, $.call),
+        alias($._chained_block_call, $.call),
       )),
       field('operator', $._call_operator),
       field('method', choice($.identifier, $._function_identifier, $.operator, $.constant)),
     ),
     // Not followed by command arguments, which only follow `a b do end.c`
     _chained_paren_call: $ => seq($._chained_command_call, field('arguments', $.argument_list)),
+    // `a b do end.c { }`, `a b do end.c(1) do end` and `a b do end.c 1 do end`
+    _chained_block_call: $ => {
+      const call = $._chained_command_call;
+      const args = field('arguments', $.argument_list);
+      const block = field('block', $.block);
+      const doBlock = field('block', $.do_block);
+      return choice(
+        prec(PREC.CURLY_BLOCK, seq(call, optional(args), block)),
+        prec(PREC.DO_BLOCK, seq(call, optional(args), doBlock)),
+        prec(PREC.DO_BLOCK, seq(call, field('arguments', commandArgs($)), doBlock)),
+      );
+    },
 
     call: $ => {
       const receiver = choice(

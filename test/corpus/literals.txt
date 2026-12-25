@@ -3013,3 +3013,34 @@ class Мир; end
   (constant)
   (class
     name: (constant)))
+
+====================
+heredocs with an empty end word
+====================
+
+a = <<""
+b #{c}
+
+f(<<'', :d)
+e
+
+---
+
+(program
+  (assignment
+    left: (identifier)
+    right: (heredoc_beginning))
+  (heredoc_body
+    (heredoc_content)
+    (interpolation
+      (identifier))
+    (heredoc_content)
+    (heredoc_end))
+  (call
+    method: (identifier)
+    arguments: (argument_list
+      (heredoc_beginning)
+      (simple_symbol)))
+  (heredoc_body
+    (heredoc_content)
+    (heredoc_end)))

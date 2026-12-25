@@ -187,7 +187,9 @@ static inline unsigned serialize(Scanner *scanner, char *buffer) {
         buffer[size++] = (char)heredoc->mid_line;
         memcpy(&buffer[size], &heredoc->word.size, sizeof(uint32_t));
         size += sizeof(uint32_t);
-        memcpy(&buffer[size], heredoc->word.contents, heredoc->word.size);
+        if (heredoc->word.size > 0) {
+            memcpy(&buffer[size], heredoc->word.contents, heredoc->word.size);
+        }
         size += heredoc->word.size;
     }
 
@@ -244,9 +246,11 @@ static inline void deserialize(Scanner *scanner, const char *buffer, unsigned le
         uint32_t word_length;
         memcpy(&word_length, &buffer[size], sizeof(uint32_t));
         size += sizeof(uint32_t);
-        array_reserve(&heredoc.word, word_length);
-        memcpy(heredoc.word.contents, &buffer[size], word_length);
-        heredoc.word.size = word_length;
+        if (word_length > 0) {
+            array_reserve(&heredoc.word, word_length);
+            memcpy(heredoc.word.contents, &buffer[size], word_length);
+            heredoc.word.size = word_length;
+        }
         size += word_length;
         array_push(&scanner->open_heredocs, heredoc);
     }
@@ -693,17 +697,21 @@ static inline void push_utf8(String *word, int32_t c) {
     array_extend(word, encode_utf8(c, utf8), utf8);
 }
 
-static inline void scan_heredoc_word(TSLexer *lexer, Heredoc *heredoc) {
+// Returns whether a word was read. A quoted one must close on its line, as in Ruby, and may be empty (`<<""` ends
+// at the first empty line)
+static inline bool scan_heredoc_word(TSLexer *lexer, Heredoc *heredoc) {
     String word = array_new();
     int32_t quote = 0;
+    bool closed = false;
 
     if (is_one_of(lexer->lookahead, "'\"`")) {
         quote = lexer->lookahead;
         advance(lexer);
-        while (lexer->lookahead != quote && !lexer->eof(lexer)) {
+        while (lexer->lookahead != quote && lexer->lookahead != '\n' && !lexer->eof(lexer)) {
             push_utf8(&word, lexer->lookahead);
             advance(lexer);
         }
+        closed = lexer->lookahead == quote;
         advance(lexer);
     } else {
         while (is_iden_char(lexer->lookahead)) {
@@ -714,6 +722,7 @@ static inline void scan_heredoc_word(TSLexer *lexer, Heredoc *heredoc) {
 
     heredoc->word = word;
     heredoc->allows_interpolation = quote != '\'';
+    return quote ? closed && (word.size > 0 || quote != '`') : word.size > 0;
 }
 
 static inline bool scan_short_interpolation(TSLexer *lexer, const bool has_content, const TSSymbol content_symbol) {
@@ -779,7 +788,8 @@ static inline bool scan_heredoc_content(Scanner *scanner, TSLexer *lexer, const 
     bool has_content = false;
 
     for (;;) {
-        if (position_in_word == heredoc->word.size) {
+        // An empty word only matches at the start of a line
+        if (position_in_word == heredoc->word.size && (heredoc->word.size > 0 || look_for_heredoc_end)) {
             if (!has_content) {
                 lexer->mark_end(lexer);
             }
@@ -1035,11 +1045,12 @@ static inline bool scan_heredoc_start(Scanner *scanner, TSLexer *lexer, const bo
         return false;
     }
 
-    scan_heredoc_word(lexer, &heredoc);
-    if (heredoc.word.size == 0) {
+    if (!scan_heredoc_word(lexer, &heredoc)) {
         array_delete(&heredoc.word);
         return false;
     }
+    // The newline that ends the opening line is body content, not the empty line that ends an empty word
+    heredoc.mid_line = heredoc.word.size == 0;
     // A heredoc opened inside another heredoc's body is read before the rest of that body
     array_insert(&scanner->open_heredocs, current_heredoc_index(scanner), heredoc);
     return emit(lexer, HEREDOC_START);
@@ -1140,7 +1151,9 @@ static inline bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
 
     switch (lexer->lookahead) {
         case '&':
-            if (valid_symbols[BLOCK_AMPERSAND] && !after_local) {
+            // As in Ruby, `a&b` with no space before `&` is the binary operator wherever one can follow
+            if (valid_symbols[BLOCK_AMPERSAND] && !after_local &&
+                (scanner->has_leading_whitespace || !valid_symbols[BINARY_STAR])) {
                 advance(lexer);
                 if (lexer->lookahead != '&' && lexer->lookahead != '.' && lexer->lookahead != '=' &&
                     (!is_space(lexer->lookahead) || !valid_symbols[BINARY_STAR])) {
